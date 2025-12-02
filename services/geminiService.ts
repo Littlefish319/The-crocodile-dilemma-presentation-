@@ -1,6 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || 'MISSING_KEY' });
 
 const SYSTEM_INSTRUCTION = `
 You are the Crocodile from the famous "Crocodile Dilemma" logic paradox. 
@@ -18,7 +18,7 @@ Your goal is to react to the parent's guesses.
    - If you keep the child, their guess was right, so you should have returned it.
    - React with confusion, annoyance, or existential dread as the logic loops.
 
-Keep responses concise (under 50 words) and witty.
+Keep responses concise (under 30 words) and witty.
 `;
 
 export const getCrocResponse = async (
@@ -45,7 +45,8 @@ export const getCrocResponse = async (
 
     return response.text || "The crocodile stares at you, paralyzed by logic.";
   } catch (error) {
-    return "The crocodile slipped back into the water (Connection Error).";
+    console.error("AI Error:", error);
+    return "The crocodile slipped back into the water (Network Error).";
   }
 };
 
@@ -55,18 +56,18 @@ export const getRefereeCommentary = async (
   try {
     let prompt = "";
     switch(result) {
-      case 'mother_win': prompt = "The mother correctly guessed the crocodile's intent. She wins the child back. Give a short, grudging congratulation as the Crocodile."; break;
-      case 'croc_win': prompt = "The mother guessed wrong. The crocodile keeps the child. Give a wicked celebration."; break;
-      case 'paradox': prompt = "The classic paradox occurred! Logic is broken. Express frustration at the stalemate."; break;
-      case 'chaos_croc': prompt = "Chaos Mode: The paradox happened, but the Crocodile rolled a high number and decided to ignore logic and eat the child anyway. Be savage."; break;
-      case 'chaos_logic': prompt = "Chaos Mode: The paradox happened, but the universe froze in a logical deadlock. Nothing happens."; break;
+      case 'mother_win': prompt = "The mother correctly guessed the crocodile's intent! She wins the child back. Give a grudging congratulation."; break;
+      case 'croc_win': prompt = "The mother guessed wrong! The crocodile keeps the child. Give a wicked celebration."; break;
+      case 'paradox': prompt = "The classic paradox occurred! Mother guessed 'No Return'. Logic is broken. Express shock at the stalemate."; break;
+      case 'chaos_croc': prompt = "Chaos Mode: The paradox happened, but the Crocodile rolled a high number and decided to ignore logic and eat the child anyway! Be savage."; break;
+      case 'chaos_logic': prompt = "Chaos Mode: The paradox happened, but the universe froze in a logical deadlock. Nothing happens. Boring outcome."; break;
     }
 
     const response = await ai.models.generateContent({
       model: 'gemini-2.5-flash',
       contents: prompt,
       config: {
-        systemInstruction: "You are a Game Show Referee for a paradox game. Be witty, loud, and dramatic.",
+        systemInstruction: "You are a loud, dramatic Game Show Referee for a deadly paradox game. Use all caps for emphasis. Be witty.",
         temperature: 0.9,
       }
     });

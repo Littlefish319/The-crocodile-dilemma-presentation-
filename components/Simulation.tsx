@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { getCrocResponse, getRefereeCommentary } from '../services/geminiService';
 import { GameState, GameRound } from '../types';
 
@@ -7,29 +7,29 @@ export const Simulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
   if (mode === 'SELECT') {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center space-y-12">
-        <h2 className="text-5xl font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">
+      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center space-y-12 p-4 animate-fade-in">
+        <h2 className="text-4xl md:text-6xl font-serif font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200 text-center">
           Choose Engine Mode
         </h2>
-        <div className="flex gap-8">
+        <div className="flex flex-col md:flex-row gap-8 w-full max-w-4xl justify-center">
            <button 
              onClick={() => setMode('SOLO')}
-             className="w-80 p-8 rounded-2xl bg-slate-900 border border-slate-700 hover:border-emerald-500 hover:bg-slate-800 transition-all text-left group"
+             className="flex-1 p-8 rounded-2xl bg-slate-900 border border-slate-700 hover:border-emerald-500 hover:bg-slate-800 transition-all text-left group shadow-lg"
            >
              <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">🔬</div>
-             <h3 className="text-2xl font-bold mb-2">Solo Logic Trace</h3>
+             <h3 className="text-2xl font-bold mb-2 text-white">Solo Logic Trace</h3>
              <p className="text-slate-400">Step-by-step visualizer for explaining the paradox logic to the class.</p>
            </button>
            <button 
              onClick={() => setMode('REFEREE')}
-             className="w-80 p-8 rounded-2xl bg-slate-900 border border-slate-700 hover:border-amber-500 hover:bg-slate-800 transition-all text-left group"
+             className="flex-1 p-8 rounded-2xl bg-slate-900 border border-slate-700 hover:border-amber-500 hover:bg-slate-800 transition-all text-left group shadow-lg"
            >
              <div className="text-6xl mb-4 group-hover:scale-110 transition-transform">⚖️</div>
-             <h3 className="text-2xl font-bold mb-2">Classroom Referee</h3>
+             <h3 className="text-2xl font-bold mb-2 text-white">Classroom Referee</h3>
              <p className="text-slate-400">Score keeper and judge for the interactive group game rounds.</p>
            </button>
         </div>
-        <button onClick={onExit} className="text-slate-500 hover:text-white mt-8">Back to Menu</button>
+        <button onClick={onExit} className="text-slate-500 hover:text-white mt-8 uppercase tracking-widest text-sm font-bold border-b border-transparent hover:border-white pb-1">Back to Menu</button>
       </div>
     );
   }
@@ -48,6 +48,21 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [currentPair, setCurrentPair] = useState<{mother: 'return'|'keep'|null, croc: 'return'|'keep'|null}>({ mother: null, croc: null });
   const [processing, setProcessing] = useState(false);
   const [chaosRoll, setChaosRoll] = useState<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to new results
+  useEffect(() => {
+    if (scrollRef.current) {
+        scrollRef.current.scrollTop = 0;
+    }
+  }, [gameState.history]);
+
+  const triggerChaosRoll = async () => {
+       const roll = Math.floor(Math.random() * 6) + 1;
+       setChaosRoll(roll);
+       await new Promise(r => setTimeout(r, 2000)); // suspense
+       return roll;
+  };
 
   const resolveRound = async () => {
     if (!currentPair.mother || !currentPair.croc) return;
@@ -63,16 +78,12 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
        else result = 'croc_win'; // Wrong guess -> Keep
     } else {
        // Mother guesses "No Return"
-       // Logic: If Return -> Wrong -> Keep (Paradox)
-       // Logic: If Keep -> Right -> Return (Paradox)
        result = 'paradox';
     }
 
     // Apply Round 2 Chaos
     if (gameState.round === 2 && result === 'paradox') {
-       const roll = Math.floor(Math.random() * 6) + 1;
-       setChaosRoll(roll);
-       await new Promise(r => setTimeout(r, 1000)); // suspense
+       const roll = await triggerChaosRoll();
        if (roll >= 4) {
          result = 'chaos_croc'; // Croc eats child
        } else {
@@ -101,48 +112,49 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     
     setCurrentPair({ mother: null, croc: null });
     setProcessing(false);
+    // Keep roll visible for a moment then clear if needed, or let user click to clear
+    setTimeout(() => setChaosRoll(null), 5000); 
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-6 grid grid-cols-12 gap-6">
+    <div className="min-h-screen bg-slate-900 text-white p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 font-sans">
        {/* Scoreboard */}
-       <div className="col-span-12 h-32 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between px-12">
-          <div className="text-center">
-             <div className="text-sm text-blue-400 font-bold uppercase tracking-widest">Team Mother</div>
-             <div className="text-6xl font-mono text-white">{gameState.motherScore}</div>
+       <div className="col-span-1 md:col-span-12 h-auto md:h-32 bg-slate-950 rounded-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between p-6 md:px-12 gap-4">
+          <div className="text-center w-full md:w-auto">
+             <div className="text-xs md:text-sm text-blue-400 font-bold uppercase tracking-widest">Team Mother</div>
+             <div className="text-4xl md:text-6xl font-mono text-white leading-none">{gameState.motherScore}</div>
           </div>
-          <div className="flex flex-col items-center">
-             <div className="text-2xl font-serif text-slate-300">Round {gameState.round}</div>
+          <div className="flex flex-col items-center flex-1">
+             <div className="text-xl md:text-3xl font-serif text-slate-300 font-bold">Round {gameState.round}</div>
              <button 
                onClick={() => setGameState(prev => ({...prev, round: prev.round === 1 ? 2 : 1}))}
-               className="text-xs bg-slate-800 px-3 py-1 rounded mt-2 hover:bg-slate-700"
+               className={`text-xs px-4 py-2 rounded-full mt-2 font-bold uppercase tracking-wider transition-colors ${gameState.round === 2 ? 'bg-red-900 text-red-200 animate-pulse' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
              >
-               Switch to Round {gameState.round === 1 ? 2 : 1}
+               {gameState.round === 1 ? 'Switch to Chaos Mode' : 'Switch to Classic Mode'}
              </button>
-             {gameState.round === 2 && <span className="text-red-500 text-xs font-bold mt-1">CHAOS ACTIVE</span>}
           </div>
-          <div className="text-center">
-             <div className="text-sm text-green-400 font-bold uppercase tracking-widest">Team Croc</div>
-             <div className="text-6xl font-mono text-white">{gameState.crocScore}</div>
+          <div className="text-center w-full md:w-auto">
+             <div className="text-xs md:text-sm text-green-400 font-bold uppercase tracking-widest">Team Croc</div>
+             <div className="text-4xl md:text-6xl font-mono text-white leading-none">{gameState.crocScore}</div>
           </div>
        </div>
 
        {/* Controls */}
-       <div className="col-span-4 bg-slate-800 p-6 rounded-xl flex flex-col gap-8">
-          <h3 className="text-xl font-bold text-slate-300">New Pair Input</h3>
+       <div className="col-span-1 md:col-span-4 bg-slate-800 p-6 rounded-xl flex flex-col gap-8 shadow-xl">
+          <h3 className="text-xl font-bold text-slate-300 border-b border-slate-700 pb-4">New Pair Input</h3>
           
           <div className="space-y-4">
-             <div className="text-sm uppercase text-slate-500">Mother's Guess</div>
-             <div className="flex gap-2">
+             <div className="text-sm uppercase text-slate-500 font-bold tracking-widest">Mother's Guess</div>
+             <div className="grid grid-cols-2 gap-3">
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, mother: 'return'}))}
-                  className={`flex-1 py-3 rounded border ${currentPair.mother === 'return' ? 'bg-blue-600 border-blue-400 text-white' : 'border-slate-600 text-slate-400'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'return' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
                 >
                   "Will Return"
                 </button>
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, mother: 'keep'}))}
-                  className={`flex-1 py-3 rounded border ${currentPair.mother === 'keep' ? 'bg-blue-600 border-blue-400 text-white' : 'border-slate-600 text-slate-400'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'keep' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
                 >
                   "No Return"
                 </button>
@@ -150,17 +162,17 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <div className="space-y-4">
-             <div className="text-sm uppercase text-slate-500">Croc's Intent</div>
-             <div className="flex gap-2">
+             <div className="text-sm uppercase text-slate-500 font-bold tracking-widest">Croc's Intent</div>
+             <div className="grid grid-cols-2 gap-3">
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, croc: 'return'}))}
-                  className={`flex-1 py-3 rounded border ${currentPair.croc === 'return' ? 'bg-green-600 border-green-400 text-white' : 'border-slate-600 text-slate-400'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'return' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
                 >
                   Intend Return
                 </button>
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, croc: 'keep'}))}
-                  className={`flex-1 py-3 rounded border ${currentPair.croc === 'keep' ? 'bg-green-600 border-green-400 text-white' : 'border-slate-600 text-slate-400'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'keep' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
                 >
                   Intend Keep
                 </button>
@@ -170,58 +182,65 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           <button 
             disabled={!currentPair.mother || !currentPair.croc || processing}
             onClick={resolveRound}
-            className="w-full py-4 bg-amber-500 text-black font-bold text-xl rounded hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-5 mt-4 bg-amber-500 text-black font-black text-xl rounded-xl hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all transform active:scale-95"
           >
-            {processing ? 'Processing...' : 'REVEAL FATE'}
+            {processing ? 'CALCULATING...' : 'REVEAL FATE'}
           </button>
           
-          <button onClick={onExit} className="mt-auto text-slate-500 text-sm">Exit Referee Mode</button>
+          <button onClick={onExit} className="mt-auto text-slate-500 text-sm hover:text-white transition-colors">Exit Referee Mode</button>
        </div>
 
        {/* Feed */}
-       <div className="col-span-8 bg-slate-900 overflow-y-auto h-[600px] space-y-4 pr-2">
+       <div ref={scrollRef} className="col-span-1 md:col-span-8 bg-slate-900/50 rounded-xl overflow-y-auto max-h-[600px] space-y-4 p-4 border border-slate-800 scrollbar-hide">
           {gameState.history.map((round) => (
-             <div key={round.id} className="bg-slate-800 p-6 rounded-xl animate-fade-in border-l-4 border-slate-600">
-                <div className="flex justify-between items-start mb-4">
-                   <div className="flex gap-4 text-sm font-mono text-slate-400">
-                      <span>M: "{round.motherGuess === 'return' ? 'Will Return' : 'No Return'}"</span>
-                      <span>vs</span>
-                      <span>C: {round.crocIntent.toUpperCase()}</span>
+             <div key={round.id} className="bg-slate-800 p-6 rounded-xl animate-slide-in border-l-4 border-slate-600 shadow-lg">
+                <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+                   <div className="flex gap-3 text-sm font-mono text-slate-400 bg-black/20 p-2 rounded">
+                      <span className="text-blue-300">M: "{round.motherGuess === 'return' ? 'Will Return' : 'No Return'}"</span>
+                      <span className="opacity-50">vs</span>
+                      <span className="text-green-300">C: {round.crocIntent.toUpperCase()}</span>
                    </div>
-                   <div className={`px-3 py-1 rounded text-xs font-bold uppercase 
-                      ${round.result.includes('mother') ? 'bg-blue-900 text-blue-200' : 
-                        round.result.includes('croc') ? 'bg-green-900 text-green-200' : 
-                        'bg-purple-900 text-purple-200'}`}>
+                   <div className={`px-4 py-2 rounded font-bold uppercase text-xs tracking-wider shadow-sm whitespace-nowrap
+                      ${round.result.includes('mother') ? 'bg-blue-600 text-white' : 
+                        round.result.includes('croc') ? 'bg-green-600 text-white' : 
+                        round.result === 'paradox' ? 'bg-purple-600 text-white' : 'bg-slate-600 text-white'}`}>
                       {round.result.replace('_', ' ')}
                    </div>
                 </div>
                 
                 {round.result.includes('chaos') && (
-                   <div className="mb-4 text-center">
-                      <div className="inline-block px-4 py-2 bg-slate-950 border border-slate-700 rounded text-amber-500 font-mono">
-                         🎲 Chaos Roll Result...
+                   <div className="mb-4">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-950/30 border border-amber-900/50 rounded text-amber-500 font-mono text-xs uppercase">
+                         <span>🎲 Chaos Roll Triggered</span>
                       </div>
                    </div>
                 )}
                 
-                <p className="text-xl font-serif italic text-white">"{round.commentary}"</p>
+                <p className="text-lg md:text-xl font-serif italic text-slate-200 leading-relaxed pl-4 border-l-2 border-slate-600">
+                  "{round.commentary}"
+                </p>
              </div>
           ))}
           {gameState.history.length === 0 && (
-             <div className="h-full flex items-center justify-center text-slate-600">
-                Waiting for the first pair...
+             <div className="h-full flex flex-col items-center justify-center text-slate-600 space-y-4 opacity-50">
+                <div className="text-6xl">Waiting...</div>
+                <div className="text-xl">Enter the first pair's choices to begin.</div>
              </div>
           )}
        </div>
 
        {/* Chaos Roll Overlay */}
        {chaosRoll !== null && (
-         <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
-            <div className="bg-black/80 p-12 rounded-2xl backdrop-blur text-center animate-bounce-in">
-               <div className="text-2xl text-amber-500 mb-4 font-bold">CHAOS ROLL</div>
-               <div className="text-9xl font-bold text-white">{chaosRoll}</div>
-               <div className="mt-4 text-slate-300">
-                 {chaosRoll >= 4 ? "NATURE WINS (Croc Eats)" : "LOGIC WINS (Stalemate)"}
+         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in">
+            <div className="bg-slate-900 p-12 rounded-3xl border border-slate-700 text-center shadow-2xl animate-bounce-in max-w-lg w-full">
+               <div className="text-3xl text-amber-500 mb-8 font-black uppercase tracking-widest animate-pulse">CHAOS ROLL</div>
+               <div className="text-[10rem] font-black text-white leading-none mb-8 drop-shadow-[0_0_50px_rgba(255,255,255,0.2)]">{chaosRoll}</div>
+               <div className="text-2xl text-slate-300 font-serif">
+                 {chaosRoll >= 4 ? (
+                   <span className="text-red-400 font-bold block text-4xl mt-2">NATURE WINS!<br/><span className="text-lg text-slate-400 font-normal">Croc eats the child.</span></span>
+                 ) : (
+                   <span className="text-blue-400 font-bold block text-4xl mt-2">LOGIC WINS!<br/><span className="text-lg text-slate-400 font-normal">Stalemate.</span></span>
+                 )}
                </div>
             </div>
          </div>
@@ -230,7 +249,8 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   );
 };
 
-// --- Solo Simulation (Previous Logic) ---
+// --- Solo Simulation ---
+
 const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [guess, setGuess] = useState<'return' | 'keep' | null>(null);
@@ -239,44 +259,48 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const [logicTrace, setLogicTrace] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const runSimulation = async () => {
-    if (!guess || !crocIntent) return;
+  // Use useCallback to keep the function reference stable, but access current state via args
+  const runLogic = useCallback(async (currentGuess: string, currentIntent: string) => {
     setIsProcessing(true);
     setLogicTrace([]);
 
-    // Logic Delay for dramatic effect
-    await new Promise(r => setTimeout(r, 800));
-    setLogicTrace(prev => [...prev, `INPUT: Mother guesses "${guess.toUpperCase()}"`]);
-    
-    await new Promise(r => setTimeout(r, 800));
-    setLogicTrace(prev => [...prev, `SECRET: Crocodile intends to ${crocIntent.toUpperCase()}`]);
+    const steps = [
+        `INPUT: Mother guesses "${currentGuess.toUpperCase()}"`,
+        `SECRET: Crocodile intends to ${currentIntent.toUpperCase()}`,
+        `EVALUATION: Prediction is ${currentGuess === currentIntent ? "TRUE" : "FALSE"}`,
+        `CONTRACT: Must ${currentGuess === currentIntent ? 'RETURN' : 'KEEP'} the child`
+    ];
 
-    await new Promise(r => setTimeout(r, 800));
-    const isCorrect = (guess === crocIntent);
-    setLogicTrace(prev => [...prev, `EVALUATION: Prediction is ${isCorrect ? "TRUE" : "FALSE"}`]);
-
-    await new Promise(r => setTimeout(r, 800));
-    const obligation = isCorrect ? 'return' : 'keep';
-    setLogicTrace(prev => [...prev, `CONTRACT: Must ${obligation.toUpperCase()} the child`]);
-
-    await new Promise(r => setTimeout(r, 800));
-    
+    const obligation = currentGuess === currentIntent ? 'return' : 'keep';
     let isParadox = false;
-    if (obligation !== crocIntent) {
-        setLogicTrace(prev => [...prev, `FATAL ERROR: Obligation (${obligation}) ≠ Intent (${crocIntent})`]);
+    if (obligation !== currentIntent) {
+        steps.push(`FATAL ERROR: Obligation (${obligation.toUpperCase()}) ≠ Intent (${currentIntent.toUpperCase()})`);
         isParadox = true;
     } else {
-        setLogicTrace(prev => [...prev, `SUCCESS: Logic is Consistent.`]);
+        steps.push(`SUCCESS: Logic is Consistent.`);
+    }
+
+    // Reveal steps one by one
+    for (const s of steps) {
+        await new Promise(r => setTimeout(r, 800));
+        setLogicTrace(prev => [...prev, s]);
     }
 
     // Call Gemini
     const aiResponse = await getCrocResponse(
-        guess === 'return' ? "You will return the child" : "You will NOT return the child",
-        crocIntent
+        currentGuess === 'return' ? "You will return the child" : "You will NOT return the child",
+        currentIntent as 'return' | 'keep'
     );
     setResult(aiResponse);
     setIsProcessing(false);
-  };
+  }, []);
+
+  // Trigger effect ONLY when step becomes 3
+  useEffect(() => {
+    if (step === 3 && guess && crocIntent) {
+        runLogic(guess, crocIntent);
+    }
+  }, [step, guess, crocIntent, runLogic]);
 
   const handleRestart = () => {
     setStep(1);
@@ -284,18 +308,19 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     setCrocIntent(null);
     setResult(null);
     setLogicTrace([]);
+    setIsProcessing(false);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-4 flex flex-col items-center justify-center font-sans">
+    <div className="min-h-screen bg-slate-950 text-white p-4 flex flex-col items-center justify-center font-sans overflow-y-auto">
         
         {/* Progress Bar */}
-        <div className="w-full max-w-4xl mb-12 flex items-center justify-center space-x-4">
-            <StepIndicator current={step} target={1} label="The Guess" />
-            <div className={`h-1 w-20 ${step > 1 ? 'bg-emerald-500' : 'bg-slate-800'}`}></div>
-            <StepIndicator current={step} target={2} label="The Intent" />
-            <div className={`h-1 w-20 ${step > 2 ? 'bg-emerald-500' : 'bg-slate-800'}`}></div>
-            <StepIndicator current={step} target={3} label="The Logic" />
+        <div className="w-full max-w-4xl mb-12 flex items-center justify-center space-x-2 md:space-x-4">
+            <StepIndicator current={step} target={1} label="Guess" />
+            <div className={`h-1 flex-1 max-w-[5rem] ${step > 1 ? 'bg-emerald-500' : 'bg-slate-800'}`}></div>
+            <StepIndicator current={step} target={2} label="Intent" />
+            <div className={`h-1 flex-1 max-w-[5rem] ${step > 2 ? 'bg-emerald-500' : 'bg-slate-800'}`}></div>
+            <StepIndicator current={step} target={3} label="Logic" />
         </div>
 
         {/* Content Area */}
@@ -303,10 +328,10 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
             
             {/* STEP 1: GUESS */}
             {step === 1 && (
-                <div className="animate-fade-in text-center space-y-8">
-                    <h2 className="text-5xl font-bold font-serif">What does the Mother guess?</h2>
-                    <p className="text-2xl text-slate-400">The contract binds the crocodile to her words.</p>
-                    <div className="flex gap-8 mt-12">
+                <div className="animate-fade-in text-center space-y-8 w-full flex flex-col items-center">
+                    <h2 className="text-4xl md:text-5xl font-bold font-serif">What does the Mother guess?</h2>
+                    <p className="text-xl md:text-2xl text-slate-400">The contract binds the crocodile to her words.</p>
+                    <div className="flex flex-col md:flex-row gap-8 mt-12 w-full justify-center">
                         <SelectionCard 
                             icon="🙏"
                             title='"You WILL return him"'
@@ -326,21 +351,21 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
             {/* STEP 2: INTENT */}
             {step === 2 && (
-                <div className="animate-fade-in text-center space-y-8">
-                     <h2 className="text-5xl font-bold font-serif">What is the Crocodile's Secret Intent?</h2>
-                     <p className="text-2xl text-slate-400">He decides this BEFORE hearing the guess.</p>
-                     <div className="flex gap-8 mt-12">
+                <div className="animate-fade-in text-center space-y-8 w-full flex flex-col items-center">
+                     <h2 className="text-4xl md:text-5xl font-bold font-serif">What is the Crocodile's Secret?</h2>
+                     <p className="text-xl md:text-2xl text-slate-400">He decides this BEFORE hearing the guess.</p>
+                     <div className="flex flex-col md:flex-row gap-8 mt-12 w-full justify-center">
                         <SelectionCard 
                             icon="😇"
                             title='Intend to RETURN'
                             desc="He wants to be nice."
-                            onClick={() => { setCrocIntent('return'); setStep(3); setTimeout(runSimulation, 500); }}
+                            onClick={() => { setCrocIntent('return'); setStep(3); }}
                         />
                         <SelectionCard 
                             icon="😈"
                             title='Intend to KEEP'
                             desc="He is hungry."
-                            onClick={() => { setCrocIntent('keep'); setStep(3); setTimeout(runSimulation, 500); }}
+                            onClick={() => { setCrocIntent('keep'); setStep(3); }}
                         />
                     </div>
                 </div>
@@ -348,30 +373,27 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
             {/* STEP 3: EXECUTION */}
             {step === 3 && (
-                <div className="w-full max-w-3xl animate-fade-in">
-                    <div className="bg-black rounded-xl border border-slate-800 p-8 shadow-2xl font-mono text-lg relative overflow-hidden min-h-[400px]">
+                <div className="w-full max-w-3xl animate-fade-in px-4">
+                    <div className="bg-black rounded-xl border border-slate-800 p-6 md:p-8 shadow-2xl font-mono text-base md:text-lg relative overflow-hidden min-h-[400px]">
                         
-                        {/* Matrix Rain Effect Background */}
-                        <div className="absolute inset-0 opacity-10 bg-[url('https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Matrix_code.gif/800px-Matrix_code.gif')] bg-cover mix-blend-screen pointer-events-none"></div>
-
-                        <div className="space-y-6 relative z-10">
+                        <div className="space-y-4 relative z-10">
                             {logicTrace.map((line, i) => (
-                                <div key={i} className={`p-3 border-l-4 ${line.includes('ERROR') ? 'border-red-500 bg-red-900/20 text-red-200' : 'border-emerald-500 bg-emerald-900/10 text-emerald-200'} animate-slide-in`}>
+                                <div key={i} className={`p-4 border-l-4 rounded-r ${line.includes('ERROR') ? 'border-red-500 bg-red-900/20 text-red-200' : 'border-emerald-500 bg-emerald-900/10 text-emerald-200'} animate-slide-in`}>
                                     {line}
                                 </div>
                             ))}
                             
                             {isProcessing && (
-                                <div className="text-center py-8">
-                                    <div className="inline-block w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-                                    <div className="mt-2 text-emerald-500 animate-pulse">Computing Truth Values...</div>
+                                <div className="text-center py-12">
+                                    <div className="inline-block w-12 h-12 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+                                    <div className="mt-4 text-emerald-500 animate-pulse uppercase tracking-widest">Processing Logic...</div>
                                 </div>
                             )}
 
-                            {result && (
-                                <div className="mt-8 pt-8 border-t border-slate-800">
-                                    <div className="text-slate-400 text-sm uppercase tracking-widest mb-2">Crocodile's Response</div>
-                                    <div className="text-2xl text-white font-serif italic">"{result}"</div>
+                            {!isProcessing && result && (
+                                <div className="mt-8 pt-8 border-t border-slate-800 animate-fade-in">
+                                    <div className="text-slate-500 text-xs uppercase tracking-widest mb-3">Crocodile's Response</div>
+                                    <div className="text-2xl md:text-3xl text-white font-serif italic leading-relaxed">"{result}"</div>
                                 </div>
                             )}
                         </div>
@@ -379,11 +401,11 @@ const SoloSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                     
                     {!isProcessing && (
                         <div className="flex justify-center mt-8 gap-4">
-                            <button onClick={handleRestart} className="px-8 py-3 bg-white text-slate-900 font-bold rounded hover:bg-slate-200 transition-colors uppercase tracking-widest">
-                                Run Another Simulation
+                            <button onClick={handleRestart} className="px-8 py-3 bg-white text-slate-900 font-bold rounded hover:bg-slate-200 transition-colors uppercase tracking-widest text-sm">
+                                Reset
                             </button>
-                            <button onClick={onExit} className="px-8 py-3 border border-slate-700 text-slate-400 font-bold rounded hover:bg-slate-900 hover:text-white transition-colors uppercase tracking-widest">
-                                Exit to Menu
+                            <button onClick={onExit} className="px-8 py-3 border border-slate-700 text-slate-400 font-bold rounded hover:bg-slate-900 hover:text-white transition-colors uppercase tracking-widest text-sm">
+                                Menu
                             </button>
                         </div>
                     )}
@@ -408,10 +430,10 @@ const StepIndicator = ({ current, target, label }: { current: number, target: nu
     const isActive = current >= target;
     return (
         <div className="flex flex-col items-center gap-2">
-            <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl transition-all ${isActive ? 'bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.5)]' : 'bg-slate-800 text-slate-500'}`}>
+            <div className={`w-8 h-8 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-lg transition-all ${isActive ? 'bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.5)]' : 'bg-slate-800 text-slate-500'}`}>
                 {target}
             </div>
-            <span className={`text-xs uppercase tracking-widest ${isActive ? 'text-emerald-400' : 'text-slate-600'}`}>{label}</span>
+            <span className={`text-[10px] md:text-xs uppercase tracking-widest ${isActive ? 'text-emerald-400' : 'text-slate-600'}`}>{label}</span>
         </div>
     );
 };
@@ -419,15 +441,15 @@ const StepIndicator = ({ current, target, label }: { current: number, target: nu
 const SelectionCard = ({ icon, title, desc, onClick, danger }: any) => (
     <button 
         onClick={onClick}
-        className={`group relative p-8 rounded-2xl border backdrop-blur-sm transition-all duration-300 w-80 text-left hover:-translate-y-2 hover:shadow-2xl overflow-hidden
+        className={`group relative p-8 rounded-2xl border backdrop-blur-sm transition-all duration-300 w-full md:w-80 text-left hover:-translate-y-2 hover:shadow-2xl overflow-hidden
         ${danger 
             ? 'bg-red-950/20 border-red-900/30 hover:bg-red-900/30 hover:border-red-500/50' 
             : 'bg-slate-800/50 border-slate-700 hover:bg-slate-800 hover:border-emerald-500/50'
         }`}
     >
-        <div className="text-6xl mb-6 group-hover:scale-110 transition-transform duration-300">{icon}</div>
-        <h3 className={`text-2xl font-bold mb-2 ${danger ? 'text-red-200' : 'text-emerald-100'}`}>{title}</h3>
-        <p className="text-slate-400 text-lg">{desc}</p>
+        <div className="text-5xl md:text-6xl mb-6 group-hover:scale-110 transition-transform duration-300">{icon}</div>
+        <h3 className={`text-xl md:text-2xl font-bold mb-2 ${danger ? 'text-red-200' : 'text-emerald-100'}`}>{title}</h3>
+        <p className="text-slate-400 text-sm md:text-lg leading-snug">{desc}</p>
         
         {/* Hover Glow */}
         <div className={`absolute -right-20 -bottom-20 w-40 h-40 rounded-full blur-[50px] transition-opacity opacity-0 group-hover:opacity-100 ${danger ? 'bg-red-600/20' : 'bg-emerald-600/20'}`}></div>

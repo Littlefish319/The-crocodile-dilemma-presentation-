@@ -138,10 +138,11 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     if (currentSlide > 0) setCurrentSlide(prev => prev - 1);
   };
 
-  const slide = SLIDES[currentSlide];
+  // Guard against out of bounds
+  const slide = SLIDES[currentSlide] || SLIDES[0];
 
   return (
-    <div className="fixed inset-0 bg-slate-950 text-white flex flex-col z-50 overflow-hidden">
+    <div className="fixed inset-0 bg-slate-950 text-white flex flex-col z-50 overflow-hidden select-none">
       {/* Background */}
       <div className="absolute inset-0 opacity-20 pointer-events-none">
          <div className="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] bg-emerald-900 rounded-full blur-[120px]"></div>
@@ -150,30 +151,30 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
 
       {/* Slide Container */}
       <div className="flex-1 flex items-center justify-center p-8 md:p-12 relative">
-        <div className="w-full max-w-[90rem] h-full flex flex-col md:grid md:grid-cols-2 gap-16 items-center">
+        <div className="w-full max-w-[90rem] h-full flex flex-col md:grid md:grid-cols-2 gap-8 md:gap-16 items-center">
             
             {/* Text Content */}
-            <div className="flex flex-col justify-center space-y-10 order-2 md:order-1 w-full">
-                <div className="h-2 w-32 bg-emerald-500 mb-6 rounded-full"></div>
-                <h2 className="text-6xl md:text-8xl font-bold font-serif text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 leading-tight">
+            <div className="flex flex-col justify-center space-y-6 md:space-y-10 order-2 md:order-1 w-full animate-fade-in-up">
+                <div className="h-2 w-32 bg-emerald-500 mb-2 md:mb-6 rounded-full"></div>
+                <h2 className="text-4xl md:text-7xl lg:text-8xl font-bold font-serif text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 leading-tight">
                     {slide.title}
                 </h2>
-                <div className="text-3xl md:text-5xl text-slate-300 font-light leading-snug whitespace-pre-wrap">
+                <div className="text-xl md:text-4xl lg:text-5xl text-slate-300 font-light leading-snug whitespace-pre-wrap">
                     {slide.content}
                 </div>
             </div>
 
             {/* Visual Content */}
-            <div className="flex items-center justify-center order-1 md:order-2 w-full h-[40vh] md:h-full bg-slate-900/50 rounded-3xl border border-slate-800 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+            <div className="flex items-center justify-center order-1 md:order-2 w-full h-[40vh] md:h-full bg-slate-900/50 rounded-3xl border border-slate-800 shadow-2xl backdrop-blur-sm relative overflow-hidden animate-fade-in">
                {/* Visual: Intro/Conclusion */}
                {(slide.visual === 'intro' || slide.visual === 'conclusion') && (
-                   <div className="text-[12rem] md:text-[20rem] animate-float drop-shadow-[0_0_50px_rgba(16,185,129,0.2)]">🐊</div>
+                   <div className="text-[10rem] md:text-[20rem] animate-float drop-shadow-[0_0_50px_rgba(16,185,129,0.2)]">🐊</div>
                )}
 
                {/* Visual: Setup/Contract */}
                {(slide.visual === 'setup' || slide.visual === 'contract') && (
-                   <div className="flex flex-col items-center gap-12 p-8">
-                       <div className="text-4xl font-mono text-emerald-400 bg-black p-8 rounded-xl border border-emerald-900 shadow-xl">
+                   <div className="flex flex-col items-center gap-8 md:gap-12 p-8 w-full">
+                       <div className="text-2xl md:text-4xl font-mono text-emerald-400 bg-black p-8 rounded-xl border border-emerald-900 shadow-xl w-full max-w-lg">
                           <div>IF (GUESS == TRUE)</div>
                           <div className="pl-8 text-white">➜ RETURN CHILD</div>
                           <div className="mt-4">IF (GUESS == FALSE)</div>
@@ -187,13 +188,13 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                    <div className="relative w-full h-full flex items-center justify-center">
                        <div className="absolute inset-0 border-[20px] border-red-900/30 rounded-full animate-spin-slow border-t-red-500"></div>
                        <div className="absolute inset-12 border-[20px] border-red-900/30 rounded-full animate-reverse-spin border-b-red-500"></div>
-                       <div className="text-6xl md:text-8xl font-bold text-red-500 animate-pulse font-mono z-10 bg-black/50 p-4 rounded">PARADOX</div>
+                       <div className="text-5xl md:text-8xl font-bold text-red-500 animate-pulse font-mono z-10 bg-black/50 p-4 rounded">PARADOX</div>
                    </div>
                )}
 
                {/* Visual: Logic Trace */}
                {(slide.visual === 'logic_trace_1' || slide.visual === 'logic_trace_2') && (
-                  <div className="w-full max-w-2xl bg-black font-mono text-green-400 p-8 rounded-lg shadow-2xl border border-green-900 text-xl md:text-3xl leading-relaxed">
+                  <div className="w-full max-w-2xl bg-black font-mono text-green-400 p-6 md:p-8 rounded-lg shadow-2xl border border-green-900 text-lg md:text-3xl leading-relaxed">
                       <div className="border-b border-green-800 pb-4 mb-6 text-sm uppercase opacity-50 flex justify-between">
                         <span>Logic Engine v2.5</span>
                         <span>{slide.visual === 'logic_trace_1' ? "Trace: RETURN" : "Trace: KEEP"}</span>
@@ -202,9 +203,9 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                           <p>> Intent: <span className={slide.visual === 'logic_trace_1' ? "text-blue-400" : "text-red-400"}>{slide.visual === 'logic_trace_1' ? "RETURN" : "KEEP"}</span></p>
                           <p>> Guess: "NO RETURN"</p>
                           <p>> Truth: <span className="text-yellow-400">{slide.visual === 'logic_trace_1' ? "FALSE" : "TRUE"}</span></p>
-                          <p className="border-t border-dashed border-green-800 pt-2 text-slate-400 text-lg">// Contract Check...</p>
+                          <p className="border-t border-dashed border-green-800 pt-2 text-slate-400 text-base md:text-lg">// Contract Check...</p>
                           <p>> Must: <span className="text-purple-400 font-bold bg-white/10 px-2">{slide.visual === 'logic_trace_1' ? "KEEP" : "RETURN"}</span></p>
-                          <p className="text-red-500 font-bold animate-pulse mt-8 bg-red-950/50 p-4 border border-red-900 text-center">
+                          <p className="text-red-500 font-bold animate-pulse mt-8 bg-red-950/50 p-4 border border-red-900 text-center text-sm md:text-xl">
                             ERROR: {slide.visual === 'logic_trace_1' ? "RETURN ≠ KEEP" : "KEEP ≠ RETURN"}
                           </p>
                       </div>
@@ -225,12 +226,12 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                       <div className="text-9xl mb-4 opacity-20">♾️</div>
                       {slide.visual === 'solution' ? (
                           <div className="flex flex-col gap-4">
-                              <div className="bg-emerald-900/50 p-4 rounded text-2xl border border-emerald-500">Meta-Language (Truth)</div>
+                              <div className="bg-emerald-900/50 p-4 rounded text-xl md:text-2xl border border-emerald-500">Meta-Language (Truth)</div>
                               <div className="text-4xl">⬆️</div>
-                              <div className="bg-slate-800 p-4 rounded text-2xl border border-slate-600">Object Language (Statements)</div>
+                              <div className="bg-slate-800 p-4 rounded text-xl md:text-2xl border border-slate-600">Object Language (Statements)</div>
                           </div>
                       ) : (
-                          <div className="text-2xl font-mono text-slate-400 border border-slate-700 p-4 rounded bg-slate-900">
+                          <div className="text-xl md:text-2xl font-mono text-slate-400 border border-slate-700 p-4 rounded bg-slate-900">
                             System S cannot prove consistent(S)
                           </div>
                       )}
@@ -243,7 +244,7 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                        <div className="text-7xl mb-4">
                           {slide.visual === 'round_2' ? '🎲' : slide.visual === 'round_1' ? '⚔️' : '🎮'}
                        </div>
-                       <div className="grid grid-cols-2 gap-4 w-full px-8">
+                       <div className="grid grid-cols-2 gap-4 w-full px-4 md:px-8">
                            <div className="bg-blue-900/30 p-6 rounded-xl border border-blue-500/30">
                               <h3 className="text-blue-300 font-bold text-xl mb-2">Team Mother</h3>
                               <p className="text-sm">Goal: Get Child Returned</p>
@@ -265,10 +266,10 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
       </div>
 
       {/* Footer Controls */}
-      <div className="h-24 bg-slate-900 border-t border-slate-800 flex items-center justify-between px-12 z-50">
+      <div className="h-24 bg-slate-900 border-t border-slate-800 flex items-center justify-between px-6 md:px-12 z-50">
           <div className="flex items-center gap-6 text-slate-500 text-lg font-mono">
-              <span>SLIDE {currentSlide + 1} / {SLIDES.length}</span>
-              <div className="h-2 w-64 bg-slate-800 rounded-full overflow-hidden">
+              <span className="hidden md:inline">SLIDE {currentSlide + 1} / {SLIDES.length}</span>
+              <div className="h-2 w-32 md:w-64 bg-slate-800 rounded-full overflow-hidden">
                   <div 
                     className="h-full bg-emerald-500 transition-all duration-300"
                     style={{ width: `${((currentSlide + 1) / SLIDES.length) * 100}%` }}
@@ -276,24 +277,24 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
               </div>
           </div>
 
-          <div className="flex gap-6">
+          <div className="flex gap-4 md:gap-6">
               <button 
                   onClick={prevSlide}
                   disabled={currentSlide === 0}
-                  className="px-8 py-3 rounded-xl bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-bold tracking-wide text-lg"
+                  className="px-6 md:px-8 py-3 rounded-xl bg-slate-800 text-white hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors font-bold tracking-wide text-sm md:text-lg"
               >
                   PREV
               </button>
               <button 
                   onClick={nextSlide}
                   disabled={currentSlide === SLIDES.length - 1}
-                  className="px-8 py-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] font-bold tracking-wide text-lg"
+                  className="px-6 md:px-8 py-3 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] font-bold tracking-wide text-sm md:text-lg"
               >
                   NEXT
               </button>
               <button 
                   onClick={onExit}
-                  className="ml-8 px-6 py-3 text-slate-400 hover:text-white border border-slate-700 rounded-xl text-sm uppercase tracking-widest font-bold"
+                  className="hidden md:block ml-8 px-6 py-3 text-slate-400 hover:text-white border border-slate-700 rounded-xl text-sm uppercase tracking-widest font-bold"
               >
                   EXIT
               </button>
@@ -317,6 +318,13 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
         }
         .animate-reverse-spin {
            animation: spin-slow 15s linear infinite reverse;
+        }
+        .animate-fade-in-up {
+           animation: fadeInUp 0.8s ease-out;
+        }
+        @keyframes fadeInUp {
+           from { opacity: 0; transform: translateY(20px); }
+           to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
     </div>
