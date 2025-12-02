@@ -1,0 +1,5 @@
+{
+  "name": "The Crocodile Dilemma",
+  "description": "An interactive presentation and simulation engine for the Crocodile Dilemma paradox, designed for Zoom presentations and group logic games.",
+  "requestFramePermissions": []
+}
