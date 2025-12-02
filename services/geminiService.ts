@@ -1,6 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, Type } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || 'MISSING_KEY' });
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 const SYSTEM_INSTRUCTION = `
 You are the Crocodile from the famous "Crocodile Dilemma" logic paradox. 
@@ -103,15 +103,15 @@ export const generateQuizQuestion = async (): Promise<{question: string, options
         config: {
             responseMimeType: "application/json",
             responseSchema: {
-                type: "OBJECT" as any,
+                type: Type.OBJECT,
                 properties: {
-                    question: { type: "STRING" as any },
+                    question: { type: Type.STRING },
                     options: { 
-                        type: "ARRAY" as any,
-                        items: { type: "STRING" as any }
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING }
                     },
-                    answer: { type: "INTEGER" as any, description: "Index of correct answer 0, 1, 2, or 3" },
-                    explanation: { type: "STRING" as any }
+                    answer: { type: Type.INTEGER, description: "Index of correct answer 0, 1, 2, or 3" },
+                    explanation: { type: Type.STRING }
                 },
                 required: ["question", "options", "answer", "explanation"]
             }
