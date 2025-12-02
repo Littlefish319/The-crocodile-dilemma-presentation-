@@ -200,11 +200,11 @@ export const Slideshow: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                         <span>{slide.visual === 'logic_trace_1' ? "Trace: RETURN" : "Trace: KEEP"}</span>
                       </div>
                       <div className="space-y-4">
-                          <p>> Intent: <span className={slide.visual === 'logic_trace_1' ? "text-blue-400" : "text-red-400"}>{slide.visual === 'logic_trace_1' ? "RETURN" : "KEEP"}</span></p>
-                          <p>> Guess: "NO RETURN"</p>
-                          <p>> Truth: <span className="text-yellow-400">{slide.visual === 'logic_trace_1' ? "FALSE" : "TRUE"}</span></p>
+                          <p>&gt; Intent: <span className={slide.visual === 'logic_trace_1' ? "text-blue-400" : "text-red-400"}>{slide.visual === 'logic_trace_1' ? "RETURN" : "KEEP"}</span></p>
+                          <p>&gt; Guess: "NO RETURN"</p>
+                          <p>&gt; Truth: <span className="text-yellow-400">{slide.visual === 'logic_trace_1' ? "FALSE" : "TRUE"}</span></p>
                           <p className="border-t border-dashed border-green-800 pt-2 text-slate-400 text-base md:text-lg">// Contract Check...</p>
-                          <p>> Must: <span className="text-purple-400 font-bold bg-white/10 px-2">{slide.visual === 'logic_trace_1' ? "KEEP" : "RETURN"}</span></p>
+                          <p>&gt; Must: <span className="text-purple-400 font-bold bg-white/10 px-2">{slide.visual === 'logic_trace_1' ? "KEEP" : "RETURN"}</span></p>
                           <p className="text-red-500 font-bold animate-pulse mt-8 bg-red-950/50 p-4 border border-red-900 text-center text-sm md:text-xl">
                             ERROR: {slide.visual === 'logic_trace_1' ? "RETURN ≠ KEEP" : "KEEP ≠ RETURN"}
                           </p>

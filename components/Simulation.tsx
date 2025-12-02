@@ -58,9 +58,15 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   }, [gameState.history]);
 
   const triggerChaosRoll = async () => {
+       // Visual suspense
+       for (let i = 0; i < 10; i++) {
+           setChaosRoll(Math.floor(Math.random() * 6) + 1);
+           await new Promise(r => setTimeout(r, 100));
+       }
+       // Final roll
        const roll = Math.floor(Math.random() * 6) + 1;
        setChaosRoll(roll);
-       await new Promise(r => setTimeout(r, 2000)); // suspense
+       await new Promise(r => setTimeout(r, 1500)); // Show result for 1.5s
        return roll;
   };
 
@@ -112,49 +118,57 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     
     setCurrentPair({ mother: null, croc: null });
     setProcessing(false);
-    // Keep roll visible for a moment then clear if needed, or let user click to clear
-    setTimeout(() => setChaosRoll(null), 5000); 
+    // Keep roll visible for a moment then clear if needed
+    if (gameState.round === 2) {
+       setTimeout(() => setChaosRoll(null), 3000); 
+    }
   };
 
+  const isChaosMode = gameState.round === 2;
+
   return (
-    <div className="min-h-screen bg-slate-900 text-white p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 font-sans">
+    <div className={`min-h-screen transition-colors duration-1000 p-4 md:p-6 grid grid-cols-1 md:grid-cols-12 gap-6 font-sans ${isChaosMode ? 'bg-red-950 text-red-50' : 'bg-slate-900 text-white'}`}>
+       
+       {/* Mode Indicator Overlay */}
+       {isChaosMode && <div className="fixed inset-0 pointer-events-none border-[20px] border-red-900/20 z-0 animate-pulse"></div>}
+
        {/* Scoreboard */}
-       <div className="col-span-1 md:col-span-12 h-auto md:h-32 bg-slate-950 rounded-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between p-6 md:px-12 gap-4">
+       <div className={`col-span-1 md:col-span-12 h-auto md:h-32 rounded-xl border flex flex-col md:flex-row items-center justify-between p-6 md:px-12 gap-4 relative z-10 ${isChaosMode ? 'bg-red-900/40 border-red-500' : 'bg-slate-950 border-slate-800'}`}>
           <div className="text-center w-full md:w-auto">
-             <div className="text-xs md:text-sm text-blue-400 font-bold uppercase tracking-widest">Team Mother</div>
-             <div className="text-4xl md:text-6xl font-mono text-white leading-none">{gameState.motherScore}</div>
+             <div className="text-xs md:text-sm font-bold uppercase tracking-widest opacity-70">Team Mother</div>
+             <div className="text-4xl md:text-6xl font-mono leading-none">{gameState.motherScore}</div>
           </div>
           <div className="flex flex-col items-center flex-1">
-             <div className="text-xl md:text-3xl font-serif text-slate-300 font-bold">Round {gameState.round}</div>
+             <div className="text-xl md:text-3xl font-serif font-bold">Round {gameState.round}</div>
              <button 
                onClick={() => setGameState(prev => ({...prev, round: prev.round === 1 ? 2 : 1}))}
-               className={`text-xs px-4 py-2 rounded-full mt-2 font-bold uppercase tracking-wider transition-colors ${gameState.round === 2 ? 'bg-red-900 text-red-200 animate-pulse' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
+               className={`text-xs px-4 py-2 rounded-full mt-2 font-bold uppercase tracking-wider transition-colors z-20 hover:scale-105 active:scale-95 ${gameState.round === 2 ? 'bg-red-600 text-white shadow-lg animate-pulse' : 'bg-slate-800 text-slate-400 hover:bg-slate-700'}`}
              >
-               {gameState.round === 1 ? 'Switch to Chaos Mode' : 'Switch to Classic Mode'}
+               {gameState.round === 1 ? '⚠️ ENABLE CHAOS MODE' : '⏪ RETURN TO CLASSIC'}
              </button>
           </div>
           <div className="text-center w-full md:w-auto">
-             <div className="text-xs md:text-sm text-green-400 font-bold uppercase tracking-widest">Team Croc</div>
-             <div className="text-4xl md:text-6xl font-mono text-white leading-none">{gameState.crocScore}</div>
+             <div className="text-xs md:text-sm font-bold uppercase tracking-widest opacity-70">Team Croc</div>
+             <div className="text-4xl md:text-6xl font-mono leading-none">{gameState.crocScore}</div>
           </div>
        </div>
 
        {/* Controls */}
-       <div className="col-span-1 md:col-span-4 bg-slate-800 p-6 rounded-xl flex flex-col gap-8 shadow-xl">
-          <h3 className="text-xl font-bold text-slate-300 border-b border-slate-700 pb-4">New Pair Input</h3>
+       <div className={`col-span-1 md:col-span-4 p-6 rounded-xl flex flex-col gap-8 shadow-xl relative z-10 ${isChaosMode ? 'bg-red-900/30' : 'bg-slate-800'}`}>
+          <h3 className="text-xl font-bold border-b pb-4 opacity-80">New Pair Input</h3>
           
           <div className="space-y-4">
-             <div className="text-sm uppercase text-slate-500 font-bold tracking-widest">Mother's Guess</div>
+             <div className="text-sm uppercase font-bold tracking-widest opacity-60">Mother's Guess</div>
              <div className="grid grid-cols-2 gap-3">
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, mother: 'return'}))}
-                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'return' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'return' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-black/20 border-white/10 opacity-50 hover:opacity-100'}`}
                 >
                   "Will Return"
                 </button>
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, mother: 'keep'}))}
-                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'keep' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.mother === 'keep' ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.5)]' : 'bg-black/20 border-white/10 opacity-50 hover:opacity-100'}`}
                 >
                   "No Return"
                 </button>
@@ -162,17 +176,17 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           </div>
 
           <div className="space-y-4">
-             <div className="text-sm uppercase text-slate-500 font-bold tracking-widest">Croc's Intent</div>
+             <div className="text-sm uppercase font-bold tracking-widest opacity-60">Croc's Intent</div>
              <div className="grid grid-cols-2 gap-3">
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, croc: 'return'}))}
-                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'return' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'return' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-black/20 border-white/10 opacity-50 hover:opacity-100'}`}
                 >
                   Intend Return
                 </button>
                 <button 
                   onClick={() => setCurrentPair(p => ({...p, croc: 'keep'}))}
-                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'keep' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-700'}`}
+                  className={`py-4 rounded-lg border font-bold text-sm md:text-base transition-all ${currentPair.croc === 'keep' ? 'bg-green-600 border-green-400 text-white shadow-[0_0_15px_rgba(22,163,74,0.5)]' : 'bg-black/20 border-white/10 opacity-50 hover:opacity-100'}`}
                 >
                   Intend Keep
                 </button>
@@ -182,20 +196,21 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
           <button 
             disabled={!currentPair.mother || !currentPair.croc || processing}
             onClick={resolveRound}
-            className="w-full py-5 mt-4 bg-amber-500 text-black font-black text-xl rounded-xl hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(245,158,11,0.4)] transition-all transform active:scale-95"
+            className={`w-full py-5 mt-4 font-black text-xl rounded-xl shadow-xl transition-all transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed
+             ${isChaosMode ? 'bg-red-500 text-black hover:bg-red-400 shadow-[0_0_30px_rgba(239,68,68,0.4)]' : 'bg-amber-500 text-black hover:bg-amber-400'}`}
           >
             {processing ? 'CALCULATING...' : 'REVEAL FATE'}
           </button>
           
-          <button onClick={onExit} className="mt-auto text-slate-500 text-sm hover:text-white transition-colors">Exit Referee Mode</button>
+          <button onClick={onExit} className="mt-auto text-sm hover:underline opacity-50 transition-opacity hover:opacity-100">Exit Referee Mode</button>
        </div>
 
        {/* Feed */}
-       <div ref={scrollRef} className="col-span-1 md:col-span-8 bg-slate-900/50 rounded-xl overflow-y-auto max-h-[600px] space-y-4 p-4 border border-slate-800 scrollbar-hide">
+       <div ref={scrollRef} className="col-span-1 md:col-span-8 bg-black/20 rounded-xl overflow-y-auto max-h-[600px] space-y-4 p-4 border border-white/10 scrollbar-hide relative z-10">
           {gameState.history.map((round) => (
-             <div key={round.id} className="bg-slate-800 p-6 rounded-xl animate-slide-in border-l-4 border-slate-600 shadow-lg">
+             <div key={round.id} className="bg-black/40 p-6 rounded-xl animate-slide-in border-l-4 border-white/20 shadow-lg backdrop-blur-md">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
-                   <div className="flex gap-3 text-sm font-mono text-slate-400 bg-black/20 p-2 rounded">
+                   <div className="flex gap-3 text-sm font-mono opacity-80 bg-black/40 p-2 rounded">
                       <span className="text-blue-300">M: "{round.motherGuess === 'return' ? 'Will Return' : 'No Return'}"</span>
                       <span className="opacity-50">vs</span>
                       <span className="text-green-300">C: {round.crocIntent.toUpperCase()}</span>
@@ -210,37 +225,42 @@ const RefereeSimulation: React.FC<{ onExit: () => void }> = ({ onExit }) => {
                 
                 {round.result.includes('chaos') && (
                    <div className="mb-4">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-950/30 border border-amber-900/50 rounded text-amber-500 font-mono text-xs uppercase">
+                      <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-950/50 border border-amber-900 rounded text-amber-500 font-mono text-xs uppercase">
                          <span>🎲 Chaos Roll Triggered</span>
                       </div>
                    </div>
                 )}
                 
-                <p className="text-lg md:text-xl font-serif italic text-slate-200 leading-relaxed pl-4 border-l-2 border-slate-600">
+                <p className="text-lg md:text-xl font-serif italic opacity-90 leading-relaxed pl-4 border-l-2 border-white/20">
                   "{round.commentary}"
                 </p>
              </div>
           ))}
           {gameState.history.length === 0 && (
-             <div className="h-full flex flex-col items-center justify-center text-slate-600 space-y-4 opacity-50">
-                <div className="text-6xl">Waiting...</div>
-                <div className="text-xl">Enter the first pair's choices to begin.</div>
+             <div className="h-full flex flex-col items-center justify-center opacity-50 space-y-4">
+                <div className="text-6xl">{isChaosMode ? '🌋' : '⚖️'}</div>
+                <div className="text-xl">Waiting for challengers...</div>
              </div>
           )}
        </div>
 
-       {/* Chaos Roll Overlay */}
+       {/* Chaos Roll Overlay - EXTREMELY HIGH Z-INDEX */}
        {chaosRoll !== null && (
-         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-md animate-fade-in">
-            <div className="bg-slate-900 p-12 rounded-3xl border border-slate-700 text-center shadow-2xl animate-bounce-in max-w-lg w-full">
-               <div className="text-3xl text-amber-500 mb-8 font-black uppercase tracking-widest animate-pulse">CHAOS ROLL</div>
-               <div className="text-[10rem] font-black text-white leading-none mb-8 drop-shadow-[0_0_50px_rgba(255,255,255,0.2)]">{chaosRoll}</div>
-               <div className="text-2xl text-slate-300 font-serif">
-                 {chaosRoll >= 4 ? (
-                   <span className="text-red-400 font-bold block text-4xl mt-2">NATURE WINS!<br/><span className="text-lg text-slate-400 font-normal">Croc eats the child.</span></span>
-                 ) : (
-                   <span className="text-blue-400 font-bold block text-4xl mt-2">LOGIC WINS!<br/><span className="text-lg text-slate-400 font-normal">Stalemate.</span></span>
-                 )}
+         <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-xl animate-fade-in">
+            <div className="bg-slate-900 p-12 rounded-3xl border-4 border-red-500 text-center shadow-[0_0_100px_rgba(239,68,68,0.5)] animate-bounce-in max-w-lg w-full relative overflow-hidden">
+               <div className="absolute inset-0 bg-red-500/10 animate-pulse"></div>
+               <div className="relative z-10">
+                   <div className="text-3xl text-red-500 mb-8 font-black uppercase tracking-widest animate-pulse">CHAOS DIE</div>
+                   <div className="text-[12rem] font-black text-white leading-none mb-8 drop-shadow-[0_0_30px_rgba(255,255,255,0.5)]">{chaosRoll}</div>
+                   <div className="text-2xl text-slate-300 font-serif min-h-[4rem]">
+                     {chaosRoll >= 4 ? (
+                       <span className="text-red-400 font-bold block text-5xl mt-2 animate-bounce">NATURE WINS!<br/><span className="text-lg text-slate-400 font-normal">Croc eats the child.</span></span>
+                     ) : chaosRoll > 0 ? (
+                       <span className="text-blue-400 font-bold block text-5xl mt-2 animate-bounce">LOGIC WINS!<br/><span className="text-lg text-slate-400 font-normal">Stalemate.</span></span>
+                     ) : (
+                       <span className="text-slate-500">Rolling...</span>
+                     )}
+                   </div>
                </div>
             </div>
          </div>
